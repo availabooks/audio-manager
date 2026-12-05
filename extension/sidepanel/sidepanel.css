@@ -1,0 +1,319 @@
+html,
+body {
+  height: 100%;
+}
+
+body {
+  box-sizing: border-box;
+  font: 13px/1.4 system-ui, sans-serif;
+  margin: 0;
+  padding: 10px 12px 14px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+h1 {
+  font-size: 14px;
+  margin: 0;
+}
+
+section {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ddd;
+}
+
+p {
+  margin: 4px 0;
+}
+
+.muted,
+.hint {
+  color: #666;
+}
+
+.hint {
+  font-size: 11px;
+  margin: 0 0 6px 0;
+}
+
+.error {
+  color: #b00020;
+}
+
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.voice-row label {
+  width: 90px;
+  font-weight: 600;
+  flex: none;
+}
+
+.voice-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 5px;
+}
+
+.icon-btn {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  flex: none;
+}
+
+.actions button {
+  margin-right: 6px;
+}
+
+.bar {
+  height: 6px;
+  background: #eee;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+#bar-fill {
+  height: 100%;
+  width: 0;
+  background: #2e7d32;
+  transition: width 0.3s;
+}
+
+.select-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.select-row button {
+  font-size: 12px;
+  padding: 1px 6px;
+}
+
+.legend {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid #ccc;
+}
+
+.existing-audio {
+  background: #eaf5ea;
+}
+
+details.chapter {
+  border-bottom: 1px solid #e6e6e6;
+}
+
+details.chapter > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+details.chapter > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.chapter > summary::before {
+  content: "▸";
+  color: #888;
+  width: 10px;
+  flex: none;
+}
+
+details.chapter[open] > summary::before {
+  content: "▾";
+}
+
+.chapter-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter-counts {
+  color: #666;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chapter-counts .failed {
+  color: #b00020;
+}
+
+ul.items {
+  list-style: none;
+  margin: 0 0 6px 16px;
+  padding: 0;
+}
+
+ul.items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 4px;
+  border-bottom: 1px solid #f3f3f3;
+  align-items: flex-start;
+}
+
+.role {
+  font-weight: 700;
+  font-size: 11px;
+  color: #555;
+  width: 10px;
+  flex: none;
+}
+
+.item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-pending {
+  color: #888;
+}
+.status-generating,
+.status-uploading {
+  color: #b8860b;
+}
+
+/* The clip a run is making now (sidepanel.js scrolls it into view). */
+ul.items li.current {
+  background: #fff8e1;
+  box-shadow: inset 3px 0 0 #b8860b;
+}
+.status-done {
+  color: #2e7d32;
+}
+.status-failed {
+  color: #b00020;
+}
+
+.item-error {
+  flex-basis: 100%;
+  padding-left: 38px;
+  color: #b00020;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.play-link {
+  text-decoration: none;
+  flex: none;
+}
+
+/* Selecting the clips that contain a word or phrase. */
+.phrase-row input {
+  flex: 1;
+  min-width: 0;
+}
+.item-text mark {
+  background: #ffe082;
+  color: inherit;
+  padding: 0 1px;
+}
+
+/* The shared pronunciation list. */
+#pron-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pron-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 3px 0;
+}
+.pron-row input {
+  min-width: 0;
+}
+.pron-row .pron-written {
+  flex: 2;
+}
+.pron-row .pron-spoken {
+  flex: 3;
+}
+.pron-row button {
+  font-size: 12px;
+  padding: 1px 5px;
+}
+#pron-status.dirty {
+  color: #b8860b;
+}
+
+/* This book's narration choices, saved in the app for everyone. */
+.notes-label {
+  display: block;
+  font-weight: 600;
+  margin-top: 4px;
+}
+#book-notes {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}
+#narration-status.warn {
+  color: #b8860b;
+}
+
+/* Repository and audio manager */
+.repo-row {
+  margin-top: 8px;
+}
+
+#manager p {
+  margin: 0 0 6px;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #bbb;
+  vertical-align: middle;
+}
+
+.dot-on {
+  background: #2e7d32;
+}
+
+.dot-off {
+  background: #c62828;
+}

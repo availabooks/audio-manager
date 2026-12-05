@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="availabooks-audio-manager" content="1" />
+    <title>Availabooks Audio Manager</title>
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>Availabooks Audio Manager</h1>
+        <span class="subtitle">Narration clips for each book's <code>audio</code> branch</span>
+      </div>
+      <div class="topbar-right">
+        <span id="ext-status" class="pill pill-off" title="The VoiceWave Narration extension sends clips to this page">Extension not connected</span>
+        <span id="user-box" hidden>
+          <img id="user-avatar" alt="" />
+          <span id="user-login"></span>
+          <button id="sign-out" class="link-btn">Sign out</button>
+        </span>
+      </div>
+    </header>
+
+    <main>
+      <section id="sign-in" class="card narrow" hidden>
+        <h2>Sign in with a GitHub token</h2>
+        <p>
+          Clips are saved straight to each book's GitHub repository, in its <code>audio</code> branch. This page runs
+          entirely in your browser: the token is sent only to GitHub.
+        </p>
+        <ol>
+          <li>
+            Make a
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>.
+            Set <b>Resource owner</b> to the organization or account that owns the books (for example
+            <code>availabooks</code>), choose the book repositories, and give it
+            <b>Repository permissions → Contents: Read and write</b>.
+          </li>
+          <li>Paste it here.</li>
+        </ol>
+        <form id="sign-in-form">
+          <input id="token-input" type="password" autocomplete="off" placeholder="github_pat_…" required />
+          <label class="check"><input id="remember-token" type="checkbox" checked /> Remember on this device</label>
+          <button type="submit" class="primary">Sign in</button>
+        </form>
+        <p id="sign-in-error" class="error"></p>
+        <p class="hint">
+          A classic token with the <code>repo</code> scope works too. An organization may need to approve a fine-grained
+          token before it works.
+        </p>
+      </section>
+
+      <div id="workspace" hidden>
+        <aside class="card repo-picker">
+          <h2>Books</h2>
+          <input id="repo-filter" type="search" placeholder="Filter repositories" />
+          <label class="check small"><input id="books-only" type="checkbox" checked /> Only repositories with a <code>config.json</code></label>
+          <ul id="repo-list"></ul>
+          <p id="repo-status" class="hint"></p>
+          <form id="repo-manual">
+            <input id="repo-manual-input" placeholder="owner/repo" />
+            <button type="submit">Open</button>
+          </form>
+        </aside>
+
+        <section class="repo-view">
+          <div id="repo-empty" class="card">
+            <h2>Pick a book</h2>
+            <p>
+              Choose a repository on the left, or load a book in the VoiceWave Narration extension's side panel and
+              it opens here by itself.
+            </p>
+            <details>
+              <summary>How the three tabs work together</summary>
+              <ol>
+                <li><b>The book's beta</b> (<code>&lt;owner&gt;.github.io/&lt;repo&gt;/</code>): the extension reads every chapter's text from it.</li>
+                <li><b>VoiceWave</b> (<code>space.voicewave.ai</code>, logged in): the extension makes each clip there.</li>
+                <li><b>This page</b>, signed in: each clip comes here and is committed to the book's <code>audio</code> branch.</li>
+              </ol>
+              <p>Keep all three open while a book is being narrated. Pushing the <code>beta</code> branch again, or publishing, puts the new clips on the site.</p>
+            </details>
+          </div>
+
+          <div id="repo-panel" hidden>
+            <div class="card">
+              <div class="repo-head">
+                <div>
+                  <h2 id="repo-title"></h2>
+                  <p id="repo-summary" class="muted"></p>
+                </div>
+                <div class="repo-links">
+                  <a id="repo-branch-link" target="_blank" rel="noopener">audio branch</a>
+                  <a id="repo-beta-link" target="_blank" rel="noopener">beta</a>
+                  <button id="repo-refresh">Refresh</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Upload clips</h3>
+              <div id="dropzone" tabindex="0">
+                <p><b>Drop MP3 files here</b> or <label class="link-btn" for="file-input">choose files</label></p>
+                <p class="hint">Each file is saved under its name, which must be a clip id from the book, such as <code>k3f9a2.mp3</code>. A clip that already exists is replaced.</p>
+                <input id="file-input" type="file" accept=".mp3,audio/mpeg" multiple hidden />
+              </div>
+              <div id="rename-box" hidden>
+                <p>
+                  <b id="rename-file"></b> isn't named like a clip id. Save it as
+                  <input id="rename-id" placeholder="clip id" size="14" />.mp3
+                  <button id="rename-ok" class="primary">Save</button>
+                  <button id="rename-skip">Skip</button>
+                </p>
+              </div>
+              <p id="upload-status" class="hint"></p>
+            </div>
+
+            <div class="card" id="pending-card">
+              <div class="row-between">
+                <h3>Waiting to commit <span id="pending-count" class="muted"></span></h3>
+                <div>
+                  <button id="commit-now" class="primary">Commit now</button>
+                </div>
+              </div>
+              <p id="commit-status" class="hint"></p>
+              <ul id="pending-list" class="clip-list"></ul>
+            </div>
+
+            <div class="card">
+              <div class="row-between">
+                <h3>Clips on the audio branch <span id="clip-count" class="muted"></span></h3>
+                <div class="clip-tools">
+                  <input id="clip-filter" type="search" placeholder="Filter by id" />
+                  <button id="delete-selected" class="danger" disabled>Delete selected</button>
+                </div>
+              </div>
+              <ul id="clip-list" class="clip-list"></ul>
+              <button id="clip-more" hidden>Show more</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card log-card">
+        <h3>Activity</h3>
+        <ol id="log"></ol>
+      </section>
+    </main>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

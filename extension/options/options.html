@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>VoiceWave Narration options</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui, sans-serif;
+        max-width: 640px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      h2 {
+        margin-top: 28px;
+      }
+      label {
+        display: block;
+        margin-top: 12px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px;
+        margin-top: 4px;
+        font: inherit;
+      }
+      textarea {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        min-height: 90px;
+      }
+      .hint {
+        color: #666;
+        font-weight: normal;
+        font-size: 12px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-top: 18px;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 0 3px;
+      }
+      #status {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>VoiceWave Narration</h1>
+    <p>
+      VoiceWave has no public API, so this extension sends the same requests VoiceWave's own page sends, from your
+      logged-in VoiceWave tab. Describe those requests here, copying them from DevTools (see the README,
+      "Capturing VoiceWave's requests").
+    </p>
+    <p class="hint">
+      Placeholders: <code>{{text}}</code> <code>{{voice}}</code> <code>{{speed}}</code> <code>{{jobId}}</code>, plus
+      values read from the VoiceWave page: <code>{{localStorage.KEY}}</code> <code>{{sessionStorage.KEY}}</code>
+      <code>{{cookie.NAME}}</code> <code>{{meta.NAME}}</code>. In a JSON body, write <code>"text": "{{text}}"</code>; the
+      value is escaped for you. Paths such as <code>data.audio_url</code> pick a value out of a JSON response.
+    </p>
+
+    <label
+      >Audio manager address <span class="hint">where clips are sent to be committed to GitHub</span>
+      <input data-key="managerUrl" type="text" />
+    </label>
+
+    <label
+      >VoiceWave origin <span class="hint">the site you log in to, no trailing slash</span>
+      <input data-key="origin" type="text" />
+    </label>
+
+    <h2>Generate request</h2>
+    <label>Method <input data-key="generate.method" type="text" /></label>
+    <label>URL <input data-key="generate.url" type="text" placeholder="https://voicewave.ai/api/…" /></label>
+    <label>Headers (JSON) <textarea data-key="generate.headers"></textarea></label>
+    <label>Body <textarea data-key="generate.body"></textarea></label>
+    <label
+      >Where the clip is in the response
+      <select data-key="generate.responseMode">
+        <option value="audio">The response is the audio itself</option>
+        <option value="url">JSON with the clip's URL</option>
+        <option value="poll">JSON with a job id to poll</option>
+      </select>
+    </label>
+    <label>Clip URL path <span class="hint">when the response has the clip's URL</span><input data-key="generate.audioUrlPath" type="text" /></label>
+    <label>Job id path <span class="hint">when the response has a job id</span><input data-key="generate.jobIdPath" type="text" /></label>
+
+    <h2>Polling <span class="hint">only when the generate response is a job id</span></h2>
+    <label>URL <input data-key="poll.url" type="text" placeholder="https://voicewave.ai/api/…/{{jobId}}" /></label>
+    <label>Headers (JSON) <textarea data-key="poll.headers"></textarea></label>
+    <label>Interval (ms) <input data-key="poll.intervalMs" type="number" min="250" /></label>
+    <label>Clip URL path <span class="hint">polling stops once this has a value</span><input data-key="poll.audioUrlPath" type="text" /></label>
+    <label>Failure path <span class="hint">optional; a value here means the clip failed</span><input data-key="poll.failedPath" type="text" /></label>
+
+    <h2>Voice list <span class="hint">optional; fills the side panel's voice pickers</span></h2>
+    <label>URL <input data-key="voices.url" type="text" /></label>
+    <label>Headers (JSON) <textarea data-key="voices.headers"></textarea></label>
+    <label>Path to the list <span class="hint">blank when the response is the list</span><input data-key="voices.listPath" type="text" /></label>
+    <label>Voice id field <input data-key="voices.idField" type="text" /></label>
+    <label>Voice name field <input data-key="voices.nameField" type="text" /></label>
+
+    <h2>Pacing</h2>
+    <label>Speed <span class="hint">sent as {{speed}}; a book's own speed (side panel) wins</span><input data-key="speed" type="number" step="0.05" /></label>
+    <label>Delay between clips (ms) <input data-key="delayMs" type="number" min="0" /></label>
+    <label>Per-clip timeout (ms) <input data-key="timeoutMs" type="number" min="5000" /></label>
+
+    <div class="row">
+      <button id="save-btn">Save</button>
+      <button id="reset-btn">Reset to defaults</button>
+      <span id="status"></span>
+    </div>
+
+    <h2>Access to other hosts</h2>
+    <p class="hint">
+      voicewave.ai and its subdomains (including space.voicewave.ai) are allowed already. If VoiceWave runs on another domain, or its clips are
+      downloaded from a CDN without CORS, grant access to that origin here.
+    </p>
+    <label>Origin <input id="grant-origin" type="text" placeholder="https://cdn.example.com" /></label>
+    <div class="row">
+      <button id="grant-btn">Grant access</button>
+      <span id="grant-status"></span>
+    </div>
+
+    <script src="options.js" type="module"></script>
+  </body>
+</html>

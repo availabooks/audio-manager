@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <h1>VoiceWave Narration</h1>
+      <a href="#" id="open-options">Options</a>
+    </header>
+
+    <section id="book-info">
+      <p id="book-summary">No book loaded yet. Open any chapter of the book's beta (&lt;owner&gt;.github.io/&lt;repo&gt;/).</p>
+      <p id="load-progress" class="muted"></p>
+      <button id="load-btn">Load this book</button>
+      <div class="voice-row repo-row">
+        <label for="repo-input">Repository</label>
+        <input id="repo-input" placeholder="owner/repo" />
+        <button id="repo-set" title="Use this repository's audio branch">Set</button>
+      </div>
+      <p class="hint">Clips are committed to this repository's <b>audio</b> branch.</p>
+    </section>
+
+    <section id="manager">
+      <p><span id="manager-dot" class="dot"></span> <span id="manager-status">Checking the audio manager…</span></p>
+      <button id="open-manager">Open the audio manager</button>
+    </section>
+
+    <section id="voices">
+      <div class="voice-row">
+        <label for="heading-voice">Heading voice</label>
+        <input id="heading-voice" list="voice-list" placeholder="VoiceWave voice id" />
+        <button id="preview-heading" class="icon-btn" title="Hear a sample">▶</button>
+      </div>
+      <p class="hint">Headings, note/tip/term/caution/review callouts, learning objectives</p>
+      <div class="voice-row">
+        <label for="body-voice">Body voice</label>
+        <input id="body-voice" list="voice-list" placeholder="VoiceWave voice id" />
+        <button id="preview-body" class="icon-btn" title="Hear a sample">▶</button>
+      </div>
+      <p class="hint">Everything else, including figure captions</p>
+      <div class="voice-row">
+        <label for="book-speed">Speed</label>
+        <input id="book-speed" type="number" min="0.5" max="2" step="0.05" placeholder="Default (Options page)" />
+      </div>
+      <p class="hint">This book's speaking speed; 1 is normal. Blank uses the Options page's.</p>
+      <label for="book-notes" class="notes-label">Notes about this book's narration</label>
+      <textarea id="book-notes" rows="3" placeholder="e.g. why these voices, words to watch"></textarea>
+      <p id="narration-status" class="hint"></p>
+      <datalist id="voice-list"></datalist>
+      <button id="load-voices-btn">Load VoiceWave's voices</button>
+      <span id="voices-status" class="muted"></span>
+    </section>
+
+    <section id="pronunciations">
+      <details id="pron-details">
+        <summary>Pronunciations <span id="pron-count" class="muted"></span></summary>
+        <p class="hint">
+          Text sent to VoiceWave is rewritten with this list, such as <b>&amp;c</b> &rarr; <b>et cetera</b>. One list for
+          everyone narrating this book (kept in its audio branch). Matched exactly, capitals included, and not inside a longer word. &#9654; plays the
+          row with the body voice before you save; <b>Find</b> selects the clips that contain it.
+        </p>
+        <div id="pron-rows"></div>
+        <div class="select-row">
+          <button id="pron-add">Add a row</button>
+          <button id="pron-save">Save</button>
+          <button id="pron-reload" title="Load the list as saved, dropping unsaved changes">Reload</button>
+        </div>
+        <p id="pron-status" class="muted"></p>
+      </details>
+    </section>
+
+    <section id="progress">
+      <div class="bar"><div id="bar-fill"></div></div>
+      <p id="progress-summary"></p>
+      <p id="job-error" class="error"></p>
+      <p id="action-error" class="error"></p>
+      <div class="actions">
+        <button id="start-btn">Start</button>
+        <button id="pause-btn">Pause</button>
+        <button id="retry-btn">Retry failed</button>
+      </div>
+    </section>
+
+    <div class="select-row">
+      <span class="muted">Select:</span>
+      <button data-select="missing" title="Only clips that don't exist yet">Missing</button>
+      <button data-select="all" title="Everything (regenerates existing clips)">All</button>
+      <button data-select="none">None</button>
+      <button data-select="heading" title="Only items read by the heading voice">Headings</button>
+      <button data-select="body" title="Only items read by the body voice">Body</button>
+    </div>
+    <div class="select-row phrase-row">
+      <input id="phrase-input" type="search" placeholder="Word or phrase, such as &amp;c" />
+      <button id="phrase-btn" title="Select only the clips whose text contains this, for example after fixing how it is pronounced">Select clips with it</button>
+    </div>
+    <p id="phrase-status" class="muted"></p>
+    <p class="legend muted"><span class="legend-swatch existing-audio"></span> already has audio · <b>H</b> heading voice · <b>B</b> body voice</p>
+
+    <div id="chapters"></div>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Availabooks VoiceWave Narration",
+  "version": "0.2.0",
+  "description": "Narrates a whole Availabooks book from its beta with VoiceWave, one voice for headings and callouts and another for body text, and hands each clip to the Availabooks Audio Manager to commit to the book's audio branch.",
+  "action": {},
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "options_page": "options/options.html",
+  "background": {
+    "service_worker": "background/worker.js",
+    "type": "module"
+  },
+  "permissions": ["storage", "unlimitedStorage", "scripting", "tabs", "sidePanel"],
+  "host_permissions": [
+    "https://*.github.io/*",
+    "https://availabooks.org/*",
+    "https://app.availabooks.org/*",
+    "https://voicewave.ai/*",
+    "https://*.voicewave.ai/*",
+    "https://*.linodeobjects.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": ["*://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://availabooks.org/*", "https://*.github.io/*"],
+      "exclude_matches": ["https://*.github.io/audio-manager/*"],
+      "js": ["content/extractBook.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.github.io/audio-manager/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["content/managerBridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
