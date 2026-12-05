@@ -4,7 +4,7 @@
 
 import { getSettings } from "./settings.js";
 
-export const MANAGER_TAB_PATTERNS = ["https://*.github.io/*", "http://localhost/*", "http://127.0.0.1/*"];
+export const MANAGER_TAB_PATTERNS = ["https://*.github.io/*"];
 
 /** An error the next clip would hit too (no manager tab, signed out, no access). */
 export class ManagerError extends Error {
@@ -37,7 +37,7 @@ export async function findManagerTab() {
   // Book betas are on github.io too; only ask tabs that could be the manager.
   const tabs = (await chrome.tabs.query({ url: MANAGER_TAB_PATTERNS })).filter((tab) => {
     const url = tab.url || "";
-    return (managerUrl && url.startsWith(managerUrl)) || url.includes("/audio-manager") || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url);
+    return (managerUrl && url.startsWith(managerUrl)) || url.includes("/audio-manager");
   });
   // The configured address first, then the last tab that answered, then the rest.
   const ranked = [

@@ -12,28 +12,45 @@
     "service_worker": "background/worker.js",
     "type": "module"
   },
-  "permissions": ["storage", "unlimitedStorage", "scripting", "tabs", "sidePanel"],
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "tabs",
+    "sidePanel"
+  ],
   "host_permissions": [
     "https://*.github.io/*",
     "https://availabooks.org/*",
     "https://app.availabooks.org/*",
     "https://voicewave.ai/*",
     "https://*.voicewave.ai/*",
-    "https://*.linodeobjects.com/*",
-    "http://localhost/*",
-    "http://127.0.0.1/*"
+    "https://*.linodeobjects.com/*"
   ],
-  "optional_host_permissions": ["*://*/*"],
+  "optional_host_permissions": [
+    "*://*/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://availabooks.org/*", "https://*.github.io/*"],
-      "exclude_matches": ["https://*.github.io/audio-manager/*"],
-      "js": ["content/extractBook.js"],
+      "matches": [
+        "https://availabooks.org/*",
+        "https://*.github.io/*"
+      ],
+      "exclude_matches": [
+        "https://*.github.io/audio-manager/*"
+      ],
+      "js": [
+        "content/extractBook.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://*.github.io/audio-manager/*", "http://localhost/*", "http://127.0.0.1/*"],
-      "js": ["content/managerBridge.js"],
+      "matches": [
+        "https://*.github.io/audio-manager/*"
+      ],
+      "js": [
+        "content/managerBridge.js"
+      ],
       "run_at": "document_idle"
     }
   ]

@@ -3,7 +3,6 @@
   "private": true,
   "description": "GitHub Pages app and Chrome extension for narrating Availabooks books into each book repository's audio branch.",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "serve": "npx --yes http-server -p 8080 -c-1 ."
+    "test": "node --test tests/*.test.mjs"
   }
 }

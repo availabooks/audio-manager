@@ -93,23 +93,22 @@ and voices are stored.
    default. Under another owner, or another repository name, change **Audio manager address** on the extension's Options
    page. The extension finds the page by that address, or by `/audio-manager` in the path.
 
-Nothing needs building: the page is plain HTML and ES modules.
+There is no server and nothing to build: the page is plain HTML and ES modules that GitHub Pages hosts as they are,
+and everything runs in the narrator's browser. To try a change, push it and open the Pages site (it updates a minute or
+so after each push to `main`).
 
 ## Working on it
 
 ```bash
-npm test          # the commit logic, against a stand-in for GitHub's API
-npm run serve     # the audio manager at http://localhost:8080/
+npm test          # the commit logic and the token vault, against stand-ins for GitHub and UseMyCloud
 ```
-
-The extension's bridge also runs on `http://localhost` and `http://127.0.0.1`, so a local copy of the page works with
-it: set **Audio manager address** on the Options page to `http://localhost:8080/`.
 
 | File | What it holds |
 | --- | --- |
 | `js/github.js` | GitHub calls: listing repositories, reading the `audio` branch, committing clips and JSON files. |
 | `js/queue.js` | Clips waiting to be committed (IndexedDB). |
 | `js/mp3.js` | Checks an upload is MP3 and measures it. |
+| `js/vault.js`, `js/vendor/usemycloud.js` | Keeping the token in the narrator's own UseMyCloud hub. |
 | `js/app.js` | The page, the commit loop, and the bridge the extension calls. |
 | `extension/` | The Chrome extension (its own README). |
 | `tests/` | `node --test` tests. |
