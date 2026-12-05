@@ -385,3 +385,58 @@ main {
 #log li.ok {
   color: var(--ok);
 }
+
+/* UseMyCloud */
+.cloud-box {
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+#cloud-form,
+#cloud-offer-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.offer {
+  border-color: var(--accent);
+}
+
+.warn-note {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+}
+
+#sign-out-menu {
+  position: relative;
+}
+
+#sign-out-menu summary {
+  list-style: none;
+}
+
+#sign-out-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+#sign-out-menu .menu {
+  position: absolute;
+  right: 0;
+  top: 1.6rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem;
+  white-space: nowrap;
+}

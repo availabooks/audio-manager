@@ -18,14 +18,37 @@
         <span id="user-box" hidden>
           <img id="user-avatar" alt="" />
           <span id="user-login"></span>
-          <button id="sign-out" class="link-btn">Sign out</button>
+          <span id="token-source" class="pill pill-off"></span>
+          <details id="sign-out-menu">
+            <summary class="link-btn">Sign out</summary>
+            <div class="menu">
+              <button id="sign-out">Sign out on this device</button>
+              <button id="sign-out-forget" hidden>Sign out and delete the token from my cloud</button>
+            </div>
+          </details>
         </span>
       </div>
     </header>
 
     <main>
       <section id="sign-in" class="card narrow" hidden>
-        <h2>Sign in with a GitHub token</h2>
+        <h2>Sign in</h2>
+
+        <div id="cloud-sign-in" class="cloud-box">
+          <h3>Use the token saved in your cloud</h3>
+          <p class="hint">
+            If you saved your token in your own <a href="https://usemycloud.org" target="_blank" rel="noopener">UseMyCloud</a>
+            hub, connect it and you're signed in. The token is saved encrypted in your own cloud; only this page can unlock it.
+          </p>
+          <form id="cloud-form">
+            <input id="cloud-hub" placeholder="Your cloud name" autocomplete="off" />
+            <button type="submit">Connect my cloud</button>
+          </form>
+          <p id="cloud-error" class="error"></p>
+        </div>
+
+        <h3>Or paste a GitHub token</h3>
+        <p id="cloud-replace-note" class="warn-note" hidden></p>
         <p>
           Clips are saved straight to each book's GitHub repository, in its <code>audio</code> branch. This page runs
           entirely in your browser: the token is sent only to GitHub.
@@ -51,6 +74,20 @@
           token before it works.
         </p>
       </section>
+
+      <div id="cloud-offer" class="card offer" hidden>
+        <p>
+          <b>Save this token to your own cloud</b> so you don't have to paste it again on another computer or browser. It's
+          encrypted before it leaves this page.
+        </p>
+        <form id="cloud-offer-form">
+          <input id="cloud-offer-hub" placeholder="Your cloud name" autocomplete="off" />
+          <button type="submit" class="primary">Connect &amp; save</button>
+          <button type="button" id="cloud-offer-dismiss">Not now</button>
+          <a href="https://usemycloud.org" target="_blank" rel="noopener" class="hint">What's UseMyCloud?</a>
+        </form>
+        <p id="cloud-offer-error" class="error"></p>
+      </div>
 
       <div id="workspace" hidden>
         <aside class="card repo-picker">

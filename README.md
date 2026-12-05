@@ -46,6 +46,30 @@ Narrating a book takes three tabs, open side by side, plus the extension's side 
    - **Delete** clips: select them and press **Delete selected** (one commit).
    - Watch the **Waiting to commit** queue, and press **Commit now** to skip the wait.
 
+### Keeping your token in UseMyCloud
+
+If you have a [UseMyCloud](https://usemycloud.org) hub (free, about 3 minutes to set up), the audio manager can keep your
+GitHub token there, so you paste it once and every other browser or computer signs in by connecting your cloud.
+
+- **Saving it:** after you sign in by pasting, press **Connect & save** on the banner. Or connect your cloud first on the
+  sign-in card; a token pasted while it's connected is saved there.
+- **Signing in elsewhere:** on the sign-in card, type your cloud's name and press **Connect my cloud**. Later visits in
+  that browser sign in by themselves.
+- **Where it lives:** the token is encrypted in the browser before it's sent, with a key your hub gives this page when it
+  connects, so the hub stores only ciphertext. It never goes to the Availabooks owner's cloud. While you use the page, it
+  is read from your cloud into memory, not saved in the browser's storage.
+- **What it doesn't protect against:** the UseMyCloud session (with its key) is kept in this browser like any sign-in,
+  so the gain is not having to paste the token again, not extra protection on a computer someone else uses. Access is
+  tied to the page's origin, `https://availabooks.github.io`, which every GitHub Pages site of that account shares,
+  including the book betas. That's the same exposure a pasted token kept in this browser already has.
+- **When the token stops working** (it expired or was revoked), the page asks for a new one, which replaces the old
+  one in your cloud.
+- **Removing it:** **Sign out → Sign out and delete the token from my cloud**. Plain **Sign out on this device**
+  disconnects this browser and leaves the token saved for your other devices.
+
+The SDK is vendored at `js/vendor/usemycloud.js` (version 0.3.0) rather than loaded from usemycloud.org, so the code
+running next to the token only changes after someone reviews an update. `js/vault.js` wraps it.
+
 Every change is one commit made with GitHub's Git Data API. If someone else pushed to the branch in the meantime, the
 commit is rebuilt on top of theirs, so no one's clips are lost. A book without an `audio` branch gets one with its first
 clip.

@@ -1,6 +1,7 @@
 import { createGitHub, BRANCH, CLIPS_FILE, CLIP_NAME, parseClips, bytesFromBase64 } from "./github.js";
 import { addPending, allPending, removePending, markPendingError } from "./queue.js";
 import { looksLikeMp3, durationMs } from "./mp3.js";
+import { createVault, vaultMessage } from "./vault.js";
 
 // ---------------------------------------------------------------------------
 // Settings
@@ -28,6 +29,8 @@ const $ = (id) => document.getElementById(id);
 const state = {
   gh: null,
   user: null,
+  token: null,
+  tokenSource: null, // "local" | "session" | "cloud"
   repos: [],
   isBook: JSON.parse(localStorage.getItem(BOOK_CACHE_KEY) || "{}"),
   access: new Map(), // repo → true | error message
@@ -57,54 +60,202 @@ function log(text, kind = "") {
 
 // ---------------------------------------------------------------------------
 // Signing in
+//
+// The token comes from one of three places, remembered in state.tokenSource:
+//   "local"   pasted, kept in this browser (localStorage)
+//   "session" pasted, kept in this tab only (sessionStorage)
+//   "cloud"   kept in the narrator's own UseMyCloud hub (vault.js), read on
+//             each visit; nothing is written to this browser's storage.
 // ---------------------------------------------------------------------------
 
+const OFFER_DISMISSED_KEY = "aam.cloudOfferDismissed";
+const vault = createVault();
+
 function storedToken() {
-  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+  const local = localStorage.getItem(TOKEN_KEY);
+  if (local) return { token: local, store: "local" };
+  const session = sessionStorage.getItem(TOKEN_KEY);
+  return session ? { token: session, store: "session" } : null;
 }
 
-async function signIn(token, remember) {
+function clearStoredToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+const SOURCE_LABELS = { local: "token saved in this browser", session: "token for this tab only", cloud: "token from your cloud" };
+
+/**
+ * Checks the token with GitHub and opens the workspace.
+ * @param {string} token
+ * @param {{ store: "local" | "session" | "cloud" }} options
+ */
+async function signIn(token, { store }) {
   const gh = createGitHub(token);
   const user = await gh.user();
   state.gh = gh;
   state.user = user;
-  (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  state.token = token;
+  state.tokenSource = store;
+  clearStoredToken();
+  if (store === "local") localStorage.setItem(TOKEN_KEY, token);
+  if (store === "session") sessionStorage.setItem(TOKEN_KEY, token);
   $("user-login").textContent = user.login;
   $("user-avatar").src = user.avatar_url;
+  $("token-source").textContent = SOURCE_LABELS[store];
   $("user-box").hidden = false;
   $("sign-in").hidden = true;
+  $("cloud-replace-note").hidden = true;
   $("workspace").hidden = false;
-  log(`Signed in to GitHub as ${user.login}.`, "ok");
+  renderSignOutMenu();
+  renderCloudOffer();
+  log(`Signed in to GitHub as ${user.login} (${SOURCE_LABELS[store]}).`, "ok");
   await loadRepos();
   const last = localStorage.getItem(LAST_REPO_KEY);
   if (!state.repo && last) openRepo(last).catch(() => {});
   scheduleCommit(true);
 }
 
-function signOut() {
-  localStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
-  state.gh = null;
-  state.user = null;
-  state.repo = null;
-  state.access.clear();
+function showSignIn() {
+  $("cloud-hub").value = vault.lastHub;
   $("user-box").hidden = true;
   $("workspace").hidden = true;
+  $("cloud-offer").hidden = true;
   $("sign-in").hidden = false;
+}
+
+/**
+ * Signs out here. The hub connection is dropped too, or the next visit would
+ * sign straight back in; with forget, the token is deleted from the hub first.
+ */
+async function signOut({ forget = false } = {}) {
+  $("sign-out-menu").open = false;
+  if (forget && vault.connected) {
+    try {
+      await vault.forgetToken();
+      log("Deleted the token from your cloud.", "ok");
+    } catch (err) {
+      log(`Couldn't delete the token from your cloud: ${vaultMessage(err)}`, "err");
+      return;
+    }
+  }
+  if (vault.connected) await vault.disconnect();
+  clearStoredToken();
+  state.gh = null;
+  state.user = null;
+  state.token = null;
+  state.tokenSource = null;
+  state.repo = null;
+  state.access.clear();
+  showSignIn();
   log("Signed out.");
+}
+
+function renderSignOutMenu() {
+  $("sign-out-forget").hidden = !vault.connected;
+}
+
+/** The "save this token to your cloud" banner, after a pasted sign-in. */
+function renderCloudOffer() {
+  const show = Boolean(state.gh) && state.tokenSource !== "cloud" && !vault.connected && !localStorage.getItem(OFFER_DISMISSED_KEY);
+  $("cloud-offer").hidden = !show;
+  if (show) $("cloud-offer-hub").value = vault.lastHub;
+}
+
+/** Saves the signed-in token to the hub; from then on it comes from there. */
+async function saveTokenToCloud() {
+  await vault.saveToken(state.token, state.user?.login);
+  clearStoredToken();
+  state.tokenSource = "cloud";
+  $("token-source").textContent = SOURCE_LABELS.cloud;
+  renderSignOutMenu();
+  renderCloudOffer();
+  log("Saved your token to your cloud. Other browsers can now sign in by connecting it.", "ok");
+}
+
+/** Signs in with the hub's token; false when there's nothing saved there yet. */
+async function signInFromCloud() {
+  const saved = await vault.loadToken();
+  if (!saved) return false;
+  try {
+    await signIn(saved.token, { store: "cloud" });
+  } catch (err) {
+    if (err.status !== 401) throw err;
+    // An expired or revoked token: ask for a new one, which replaces it.
+    showSignIn();
+    $("cloud-replace-note").textContent =
+      "The token saved in your cloud no longer works (it may have expired or been revoked). Paste a new one; it replaces the old one in your cloud.";
+    $("cloud-replace-note").hidden = false;
+  }
+  return true;
 }
 
 $("sign-in-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("sign-in-error").textContent = "";
+  const token = $("token-input").value.trim();
   try {
-    await signIn($("token-input").value.trim(), $("remember-token").checked);
+    if (vault.connected) {
+      // Connected to a hub: the pasted token is saved there (replacing any old one).
+      await signIn(token, { store: "cloud" });
+      await saveTokenToCloud();
+    } else {
+      await signIn(token, { store: $("remember-token").checked ? "local" : "session" });
+    }
     $("token-input").value = "";
   } catch (err) {
     $("sign-in-error").textContent = err.message;
   }
 });
-$("sign-out").addEventListener("click", signOut);
+
+$("cloud-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  $("cloud-error").textContent = "";
+  // connect() opens a pop-up, so it runs first, straight from the click.
+  vault
+    .connect($("cloud-hub").value.trim())
+    .then(async () => {
+      renderSignOutMenu();
+      if (!(await signInFromCloud())) {
+        $("cloud-error").textContent = "";
+        $("cloud-replace-note").textContent =
+          "Your cloud is connected, but no token is saved in it yet. Paste one below and it will be saved to your cloud.";
+        $("cloud-replace-note").hidden = false;
+        $("token-input").focus();
+      }
+    })
+    .catch((err) => {
+      $("cloud-error").textContent = vaultMessage(err);
+    });
+});
+
+$("cloud-offer-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  $("cloud-offer-error").textContent = "";
+  vault
+    .connect($("cloud-offer-hub").value.trim())
+    .then(saveTokenToCloud)
+    .catch((err) => {
+      $("cloud-offer-error").textContent = vaultMessage(err);
+    });
+});
+$("cloud-offer-dismiss").addEventListener("click", () => {
+  localStorage.setItem(OFFER_DISMISSED_KEY, "1");
+  renderCloudOffer();
+});
+
+$("sign-out").addEventListener("click", () => signOut());
+$("sign-out-forget").addEventListener("click", () => {
+  if (confirm("Delete your GitHub token from your cloud too? You'll need to paste it again on every device.")) signOut({ forget: true });
+});
+
+// The hub can drop this page (disconnected from another tab, or it refused the session).
+vault.onChange(() => {
+  renderSignOutMenu();
+  if (!vault.connected && state.tokenSource === "cloud") {
+    log("Your cloud disconnected this page. You stay signed in until you reload.", "err");
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Repository list
@@ -133,7 +284,7 @@ async function checkWhichAreBooks() {
       try {
         const response = await fetch(`https://api.github.com/repos/${repo.fullName}/contents/config.json`, {
           method: "HEAD",
-          headers: { Authorization: `Bearer ${storedToken()}`, Accept: "application/vnd.github+json" },
+          headers: { Authorization: `Bearer ${state.token}`, Accept: "application/vnd.github+json" },
         });
         state.isBook[repo.fullName] = response.ok;
       } catch {
@@ -706,15 +857,25 @@ window.postMessage({ channel: CHANNEL, direction: "to-extension", type: "page-re
 (async () => {
   // The queue loads on its own; signing in doesn't wait for it.
   refreshPending().catch((err) => log(`Couldn't read the commit queue: ${err.message}`, "err"));
-  const token = storedToken();
-  if (!token) {
-    $("sign-in").hidden = false;
+  const stored = storedToken();
+  if (stored) {
+    try {
+      await signIn(stored.token, { store: stored.store });
+    } catch (err) {
+      showSignIn();
+      $("sign-in-error").textContent = `Couldn't sign in with the saved token: ${err.message}`;
+    }
     return;
   }
-  try {
-    await signIn(token, Boolean(localStorage.getItem(TOKEN_KEY)));
-  } catch (err) {
-    $("sign-in").hidden = false;
-    $("sign-in-error").textContent = `Couldn't sign in with the saved token: ${err.message}`;
+  if (vault.connected) {
+    // Connected on an earlier visit: no click needed.
+    try {
+      if (await signInFromCloud()) return;
+    } catch (err) {
+      showSignIn();
+      $("cloud-error").textContent = vaultMessage(err);
+      return;
+    }
   }
+  showSignIn();
 })();
