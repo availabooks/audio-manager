@@ -797,7 +797,20 @@ setInterval(refreshManagerStatus, 10000);
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "local") return;
-  if (changes.voicewaveJob) renderJob(changes.voicewaveJob.newValue || null);
+  if (changes.voicewaveJob) {
+    const before = currentJob;
+    const after = changes.voicewaveJob.newValue || null;
+    renderJob(after);
+    // Another book (loaded from the audio manager's "Open the book"): show its voices and list.
+    if (after && (after.slug !== before?.slug || after.repository !== before?.repository)) {
+      openChapters.clear();
+      pron.loaded = false;
+      sendMessage({ type: "GET_STATE" }).then((response) => {
+        renderNarration(response?.narration || null, response?.narrationError || null);
+        if ($("pron-details").open) loadPronunciationList();
+      });
+    }
+  }
   if (changes.voicewaveLoadProgress) $("load-progress").textContent = changes.voicewaveLoadProgress.newValue || "";
 });
 

@@ -23,6 +23,8 @@ async function handleMessage(message) {
   switch (message?.type) {
     case "LOAD_BOOK":
       return loadBook();
+    case "LOAD_BOOK_FROM_MANAGER":
+      return loadBookFromManager(message.repository, message.url);
     case "SET_REPOSITORY":
       return setRepository(message.repository);
     case "MANAGER_STATUS":
@@ -153,9 +155,9 @@ const BOOK_TAB_PATTERNS = ["https://availabooks.org/*", "https://*.github.io/*"]
  * availabooks.org tab. A tab open since before the extension was (re)loaded
  * gets the content script added first.
  */
-async function extractFromTabs() {
-  const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const others = await chrome.tabs.query({ url: BOOK_TAB_PATTERNS });
+async function extractFromTabs(onlyTab = null) {
+  const [active] = onlyTab ? [onlyTab] : await chrome.tabs.query({ active: true, currentWindow: true });
+  const others = onlyTab ? [] : await chrome.tabs.query({ url: BOOK_TAB_PATTERNS });
   const candidates = [active, ...others].filter(
     (tab, index, all) => tab?.id != null && /^https:\/\/(availabooks\.org|[^/]+\.github\.io)\//.test(tab.url || "") &&
       !(tab.url || "").includes("/audio-manager") && all.findIndex((other) => other?.id === tab.id) === index,
@@ -164,6 +166,11 @@ async function extractFromTabs() {
   for (const tab of candidates) {
     const message = { type: "AVAILABOOKS_EXTRACT_BOOK" };
     let response = await chrome.tabs.sendMessage(tab.id, message).catch(() => null);
+    // A tab that just finished loading may not have its content script yet.
+    for (let wait = 0; !response && onlyTab && wait < 4; wait++) {
+      await sleep(500);
+      response = await chrome.tabs.sendMessage(tab.id, message).catch(() => null);
+    }
     if (!response) {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/extractBook.js"] }).catch(() => {});
       response = await chrome.tabs.sendMessage(tab.id, message).catch(() => null);
@@ -184,7 +191,12 @@ async function existingClips(repository) {
   return new Set(ids);
 }
 
-async function loadBook() {
+/**
+ * @param {{ tab?: chrome.tabs.Tab, repository?: string }} [options] - tab: read the
+ *   book from this tab only. repository: the book's repository, as the audio
+ *   manager knows it (wins over a guess from the address).
+ */
+async function loadBook({ tab: onlyTab = null, repository: knownRepository = null } = {}) {
   const current = await getJob();
   if (current?.running) {
     return { ok: false, error: "Pause the current run before loading a book." };
@@ -194,13 +206,14 @@ async function loadBook() {
   try {
     let found;
     try {
-      found = await extractFromTabs();
+      found = await extractFromTabs(onlyTab);
     } catch (err) {
       return { ok: false, error: err.message };
     }
     const { tab, response } = found;
     // A repository typed in the panel for this book before wins over a guess.
-    const repository = (current?.slug === response.slug && current?.repositoryTyped && current.repository) || response.repository || null;
+    const repository =
+      knownRepository || (current?.slug === response.slug && current?.repositoryTyped && current.repository) || response.repository || null;
 
     let exists = new Set();
     let error = null;
@@ -285,6 +298,76 @@ async function managerStatus() {
   } catch (err) {
     return { ok: true, open: true, error: err.message };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Opening a book from the audio manager
+// ---------------------------------------------------------------------------
+
+const BETA_URL = /^https:\/\/[a-z0-9-]+\.github\.io\/[A-Za-z0-9._-]+\/$/;
+const TAB_LOAD_TIMEOUT_MS = 30000;
+
+/**
+ * The audio manager's "Open the book": shows the book's beta in a tab (the
+ * one already open, or a new one), then loads it here with the repository
+ * the manager picked.
+ * @param {string} repository - owner/repo.
+ * @param {string} url - The beta's address, https://<owner>.github.io/<repo>/.
+ */
+async function loadBookFromManager(repository, url) {
+  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repository || "") || !BETA_URL.test(url || "")) {
+    return { ok: false, error: "That isn't a book's beta address." };
+  }
+  const current = await getJob();
+  if (current?.running) {
+    return { ok: false, error: "The extension is narrating a book. Pause it in the side panel first." };
+  }
+  const [open] = await chrome.tabs.query({ url: `${url}*` });
+  let tab;
+  if (open) {
+    tab = await chrome.tabs.update(open.id, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } else {
+    tab = await chrome.tabs.create({ url, active: true });
+  }
+  try {
+    tab = await waitForTab(tab.id);
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+  const result = await loadBook({ tab, repository });
+  if (!result.ok) return result;
+  const items = result.job.chapters.flatMap((chapter) => chapter.items);
+  return {
+    ok: true,
+    bookTitle: result.job.bookTitle,
+    chapters: result.job.chapters.length,
+    clips: items.length,
+    missing: items.filter((item) => !item.hasExistingAudio).length,
+    error: result.job.error,
+  };
+}
+
+/** Resolves with the tab once it has finished loading. */
+function waitForTab(tabId) {
+  return new Promise((resolve, reject) => {
+    const done = (tab) => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      resolve(tab);
+    };
+    const onUpdated = (id, info, tab) => {
+      if (id === tabId && info.status === "complete") done(tab);
+    };
+    const timer = setTimeout(() => {
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      reject(new Error("The book's beta took too long to open. Check it has been built (push the beta branch), then try again."));
+    }, TAB_LOAD_TIMEOUT_MS);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.get(tabId).then((tab) => {
+      if (tab.status === "complete") done(tab);
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -41,12 +41,38 @@
       hello();
       return;
     }
+    if (message.type === "extension-call") {
+      callExtension(message);
+      return;
+    }
     const done = waiting.get(message.id);
     if (done) {
       waiting.delete(message.id);
       done({ ok: message.ok, result: message.result, error: message.error, code: message.code });
     }
   });
+
+  // Calls the page may make to the extension (only these):
+  //   loadBook { repo, url }: open the book's beta in a tab and load it in the side panel.
+  // Answered with { channel, direction: "reply-to-page", id, ok, result | error }.
+  const PAGE_CALLS = {
+    loadBook: (args) => ({ type: "LOAD_BOOK_FROM_MANAGER", repository: args?.repo, url: args?.url }),
+  };
+
+  async function callExtension(message) {
+    const reply = (body) => window.postMessage({ channel: CHANNEL, direction: "reply-to-page", id: message.id, ...body }, location.origin);
+    const toBackground = PAGE_CALLS[message.call];
+    if (!toBackground || !isManager()) {
+      reply({ ok: false, error: `The extension doesn't take "${message.call}" from this page.` });
+      return;
+    }
+    try {
+      const response = await chrome.runtime.sendMessage(toBackground(message.args));
+      reply(response?.ok ? { ok: true, result: response } : { ok: false, error: response?.error || "The extension didn't answer." });
+    } catch (err) {
+      reply({ ok: false, error: `Couldn't reach the extension (reload this page after reloading the extension): ${err.message}` });
+    }
+  }
 
   function hello() {
     if (isManager()) callPage("hello", { version: chrome.runtime.getManifest().version });

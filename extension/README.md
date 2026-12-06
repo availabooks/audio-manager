@@ -41,7 +41,8 @@ If you had the old extension installed, remove it or turn it off: both open a si
    - **VoiceWave**, logged in;
    - the **audio manager** (`https://availabooks.github.io/audio-manager/`), signed in to GitHub. The side panel's
      **Open the audio manager** button opens it, and shows a green dot once it is signed in.
-2. In the side panel, press **Load this book**. It reads `book.json` and every chapter from the beta, works out the
+2. Either press **Open the book** on the book in the audio manager, which opens its beta and loads it here with the
+   repository already set, or, in the side panel, press **Load this book**. It reads `book.json` and every chapter from the beta, works out the
    repository from the beta's address (or from availabooks.org's `catalog.json`), and asks the audio manager which
    clips exist. Clips that don't exist yet are selected. If the repository is wrong or unknown, type it as `owner/repo`
    and press **Set**.

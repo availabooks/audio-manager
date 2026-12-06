@@ -385,15 +385,51 @@ async function openRepo(repo) {
   }
   state.repo = repo;
   localStorage.setItem(LAST_REPO_KEY, repo);
-  const [owner, name] = repo.split("/");
   $("repo-title").textContent = repo;
   $("repo-branch-link").href = `https://github.com/${repo}/tree/${BRANCH}`;
-  $("repo-beta-link").href = `https://${owner.toLowerCase()}.github.io/${name}/`;
+  $("repo-beta-link").href = betaUrl(repo);
+  $("open-book-status").textContent = "";
   $("repo-empty").hidden = true;
   $("repo-panel").hidden = false;
   renderRepos();
   await refreshRepo();
 }
+
+/** The book's beta: its repository's GitHub Pages site. */
+function betaUrl(repo) {
+  const [owner, name] = repo.split("/");
+  return `https://${owner.toLowerCase()}.github.io/${name}/`;
+}
+
+/**
+ * "Open the book": with the extension, it opens (or reuses) the beta's tab and
+ * loads the book in the side panel with this repository; without it, it just
+ * opens the beta.
+ */
+$("open-book").addEventListener("click", async () => {
+  const repo = state.repo;
+  if (!repo) return;
+  const url = betaUrl(repo);
+  if (!state.extensionConnected) {
+    // Opened straight from the click, so the browser doesn't block it.
+    window.open(url, "_blank", "noopener");
+    $("open-book-status").textContent = "Opened the beta. Install the VoiceWave Narration extension to load it for narration from here.";
+    return;
+  }
+  $("open-book").disabled = true;
+  $("open-book-status").textContent = "Opening the book and loading it in the extension…";
+  try {
+    const result = await callExtension("loadBook", { repo, url });
+    const text = `Loaded “${result.bookTitle}” in the extension: ${result.chapters} chapters, ${result.clips} clips, ${result.missing} without audio. Open the extension's side panel to narrate.`;
+    $("open-book-status").textContent = result.error ? `${text} ${result.error}` : text;
+    log(`Loaded ${repo} in the extension (${result.missing} of ${result.clips} clips need audio).`, "ok");
+  } catch (err) {
+    $("open-book-status").textContent = err.message;
+    log(`Couldn't load ${repo} in the extension: ${err.message}`, "err");
+  } finally {
+    $("open-book").disabled = false;
+  }
+});
 
 async function refreshRepo() {
   if (!state.repo) return;
@@ -843,6 +879,37 @@ window.addEventListener("message", async (event) => {
     reply({ ok: true, result: await handler(message.args || {}) });
   } catch (err) {
     reply({ ok: false, error: err.message, code: err.code || (err.status === 401 ? "signed_out" : undefined) });
+  }
+});
+
+// Calls from this page to the extension, answered with direction "reply-to-page".
+const extensionCalls = new Map();
+let nextExtensionCall = 1;
+
+function callExtension(call, args, timeoutMs = 120000) {
+  return new Promise((resolve, reject) => {
+    const id = `page-${Date.now()}-${nextExtensionCall++}`;
+    const timer = setTimeout(() => {
+      extensionCalls.delete(id);
+      reject(new Error("The extension didn't answer. Reload the extension and this page, then try again."));
+    }, timeoutMs);
+    extensionCalls.set(id, (reply) => {
+      clearTimeout(timer);
+      if (reply.ok) resolve(reply.result);
+      else reject(new Error(reply.error || "The extension couldn't do that."));
+    });
+    window.postMessage({ channel: CHANNEL, direction: "to-extension", type: "extension-call", id, call, args }, location.origin);
+  });
+}
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window || event.origin !== location.origin) return;
+  const message = event.data;
+  if (!message || message.channel !== CHANNEL || message.direction !== "reply-to-page") return;
+  const done = extensionCalls.get(message.id);
+  if (done) {
+    extensionCalls.delete(message.id);
+    done(message);
   }
 });
 

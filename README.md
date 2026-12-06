@@ -45,6 +45,9 @@ Narrating a book takes three tabs, open side by side, plus the extension's side 
    - **Play** any clip, including clips in private repositories.
    - **Delete** clips: select them and press **Delete selected** (one commit).
    - Watch the **Waiting to commit** queue, and press **Commit now** to skip the wait.
+   - **Open the book**: opens the book's beta in another tab (or switches to it if it's open). With the extension
+     installed, it also loads the book in the extension's side panel, with this repository already set, so narrating
+     starts from here.
 
 ### Keeping your token in UseMyCloud
 
@@ -120,6 +123,7 @@ The extension's `content/managerBridge.js` runs in the audio manager tab and rel
 
 | Call | Does |
 | --- | --- |
+| *(page → extension)* `loadBook { repo, url }` | **Open the book**: the extension opens or reuses the beta's tab and loads the book with that repository. The page sends `{ direction: "to-extension", type: "extension-call", id, call, args }`; the answer comes back with `direction: "reply-to-page"`. |
 | `hello`, `status` | Says whether the page is signed in, as whom, which book is open, and how many clips are waiting. |
 | `openRepo { repo }` | Opens that book on the page. |
 | `listClips { repo }` | Every clip id the book has, committed or waiting. |
